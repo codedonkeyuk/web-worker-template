@@ -17,7 +17,7 @@ A simple template that allows speedy creation of a worker. This is built using v
 
 ### Update the project names
 
-You will need to give your worker a unique name. You will need to search for `web.worker.template.js` just replace all instances with your new name.
+You will need to give your worker a unique name. You will need to search for `web-worker-template` just replace all instances with your new name. This name should be the name of your project and package.json project name.
 
 - package.json
 - vite.config.ts
@@ -30,7 +30,7 @@ Its assumed that you need multiple of these. So I have written a helper function
 
 A web worker is a separate js file from your app, so my helper function copies the working into you public folder.
 
-You will also need to ignore the file in git and prettier, or it will drive you mad every time you attempt to check stuff in!
+You will also need to ignore the file in git and possibly prettier adn lint.
 
 Add the following function within you `vite.config.ts` project.
 
@@ -38,16 +38,23 @@ Add the following function within you `vite.config.ts` project.
 import fs from "node:fs";
 import path from "node:path";
 
-function copyWorkersPlugin(workers: string[]) {
+function copyWorkersPlugin(workerPackages: string[]) {
   return {
     name: "copy-web-workers",
     buildStart() {
-      fs.mkdirSync("public", { recursive: true });
+      for (const pkg of workerPackages) {
+        const distDir = path.dirname(require.resolve(pkg));
+        const parts = pkg.split("/");
+        const projectName = pkg.startsWith("@") ? parts[1] : parts[0];
+        const targetDir = path.resolve("public", projectName);
 
-      for (const workerSpecifier of workers) {
-        const src = require.resolve(workerSpecifier);
-        const dest = path.join("public", path.basename(workerSpecifier));
-        fs.copyFileSync(src, dest);
+        // Remove stale files from previous builds before copying
+        fs.rmSync(targetDir, { recursive: true, force: true });
+        fs.mkdirSync(targetDir, { recursive: true });
+        fs.cpSync(distDir, targetDir, {
+          recursive: true,
+          filter: (src) => !path.basename(src).startsWith("index."),
+        });
       }
     },
   };
@@ -59,7 +66,13 @@ then add to you plugins section in `vite.config.ts`.
 ```typescript
     plugins: [
       vue(),
-      copyWorkersPlugin(["@web-worker-template/web.worker.db.js"]),
+      copyWorkersPlugin(["@web-worker-template/web.worker.js"]),
     ],
 
+```
+
+in `.gitignore`
+
+```txt
+public/web-worker-*
 ```

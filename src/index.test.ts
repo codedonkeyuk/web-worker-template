@@ -33,7 +33,7 @@ describe("workerClient", () => {
     const send = workerClient();
     const reply = await send("Hello");
 
-    expect(Worker).toHaveBeenCalledWith("/web.worker.template.js");
+    expect(Worker).toHaveBeenCalledWith("/web-worker-template/web.worker.js");
     expect(mockWorker.postMessage).toHaveBeenCalledWith("Hello");
     expect(reply).toBe('Worker received: "Hello" -> Hello World!');
   });

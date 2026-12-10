@@ -1,5 +1,5 @@
 function workerClient() {
-  const worker = new Worker("/web.worker.template.js");
+  const worker = new Worker("/web-worker-template/web.worker.js");
 
   return async function send(text: string) {
     const { promise, resolve, reject } = Promise.withResolvers<string>();
